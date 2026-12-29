@@ -20,6 +20,11 @@ jobs:
       - id: version
         run: echo "value=${{ inputs.version || github.event.release.tag_name }}" | sed 's/=v/=/' >> "$GITHUB_OUTPUT"
 
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_HUB_USERNAME }}
+          password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
+
       # Runs before any push so a broken image is never published; the push steps reuse these cached layers.
       - name: Test images
         env:
@@ -29,11 +34,6 @@ jobs:
             docker build --build-arg "FIREBASE_VERSION=$VERSION" -f "$dockerfile" -t firebase-action:test .
             docker run --rm -e FIREBASE_TOKEN=fake-token firebase-action:test --version
           done
-
-      - uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKER_HUB_USERNAME }}
-          password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
 
       - id: meta
         uses: docker/metadata-action@v3
