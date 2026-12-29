@@ -25,6 +25,16 @@ jobs:
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
 
+      # Runs before any push so a broken image is never published; the push steps reuse these cached layers.
+      - name: Test images
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          for dockerfile in Dockerfile Dockerfile.alpine; do
+            docker build --build-arg "FIREBASE_VERSION=$VERSION" -f "$dockerfile" -t firebase-action:test .
+            docker run --rm -e FIREBASE_TOKEN=fake-token firebase-action:test --version
+          done
+
       - id: meta
         uses: docker/metadata-action@v3
         with:
